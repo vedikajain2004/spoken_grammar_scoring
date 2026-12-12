@@ -1,0 +1,11 @@
+# dataset (not ours to redistribute) and bulky artefacts
+data/
+dataset 1/
+*.zip
+*.pdf
+runs/*/last.pt
+__pycache__/
+*.pyc
+*.tmp
+.ipynb_checkpoints/
+!ai_session/*.zip

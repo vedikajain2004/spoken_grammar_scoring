@@ -1,0 +1,98 @@
+[asr] transcribing 87 clips with openai/whisper-small on cuda ...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights:  39%|###9      | 189/479 [00:00<00:00, 1887.94it/s]Loading weights:  79%|#######8  | 378/479 [00:00<00:00, 1886.84it/s]Loading weights: 100%|##########| 479/479 [00:00<00:00, 1913.70it/s]
+[transformers] Using `chunk_length_s` is very experimental with seq2seq models. The results will not necessarily be entirely accurate and will have caveats. More information: https://github.com/huggingface/transformers/pull/20104. Ignore this warning with pipeline(..., ignore_warning=True). To use Whisper for long-form transcription, use rather the model's `generate` method directly as the model relies on it's own chunking mechanism (cf. Whisper original paper, section 3.8. Long-form Transcription).
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+[asr] 1/87 audio_114 (45.1s, 109 words, 6s elapsed): Hey people, so now we are on the scene of the flood that happened yesterday. So
+[asr] 2/87 audio_238 (45.1s, 81 words, 11s elapsed): My school playground was very big and was very beautiful. In my school playgrou
+[asr] 3/87 audio_85 (45.1s, 139 words, 22s elapsed): I was in a crowded market. There is vendors everywhere. They're selling fruits,
+[asr] 4/87 audio_132 (43.0s, 80 words, 27s elapsed): hello so I remember when I arrived in Canada so and my first time to go in the
+[asr] 5/87 audio_342 (41.6s, 60 words, 31s elapsed): A market place is a very busy place where the people go to buy articles of thei
+[asr] 6/87 audio_160 (60.1s, 150 words, 38s elapsed): Drawing has my passion as long as I can remember. It's not just a hobby, it's a
+[asr] 7/87 audio_320 (42.5s, 83 words, 43s elapsed): The best day of my life would be the moment I got the time to give opportunity
+[asr] 8/87 audio_64 (45.1s, 72 words, 48s elapsed): I see a person trying to catch his fly but she was stopped by the police office
+[asr] 9/87 audio_305 (60.1s, 53 words, 53s elapsed): While pedaling, the wind bump on my skin, I felt so free while doing it. Every
+[asr] 10/87 audio_156_2 (60.1s, 49 words, 58s elapsed): It's a wonderful place for me and along with my friends to move on Thirumala on
+[transformers] You seem to be using the pipelines sequentially on GPU. In order to maximize efficiency please use a dataset
+[asr] 11/87 audio_130 (45.0s, 69 words, 63s elapsed): The resort I visit was very nice. I went there with my families and the service
+[asr] 12/87 audio_229 (60.1s, 140 words, 69s elapsed): My favorite hobby is cricket. I like to play cricket with my friends and with m
+[asr] 13/87 audio_70 (45.1s, 89 words, 74s elapsed): Thank you for giving me this opportunity to express myself, yeah, so my goal in
+[asr] 14/87 audio_284 (45.0s, 89 words, 79s elapsed): School playground is made for children. There are many children in this playgro
+[asr] 15/87 audio_364 (45.1s, 96 words, 83s elapsed): So, I want to be an influencer and give information to the people and help them
+[asr] 16/87 audio_137 (60.1s, 43 words, 87s elapsed): I love one place that is beach in beach we are enjoy a lot and in this my favor
+[asr] 17/87 audio_332 (60.1s, 65 words, 92s elapsed): I would like to visit South Korea because I really love the place to visit once
+[asr] 18/87 audio_155 (45.1s, 111 words, 100s elapsed): The river had swollen beyond its banks, transforming the once peaceful town int
+[asr] 19/87 audio_210 (45.1s, 82 words, 104s elapsed): On every Sunday near my house there is a crowded market because in that market
+[asr] 20/87 audio_4 (60.1s, 109 words, 110s elapsed): My favorite hobby is batting in a cricket. What I like about a hobby is that I
+[asr] 21/87 audio_27 (60.1s, 87 words, 115s elapsed): My favorite hobby is reading. When I need, I get time. I get lost into differen
+[asr] 22/87 audio_253 (45.1s, 107 words, 120s elapsed): My favorite sport will be probably swimming because that is the first sport I l
+[asr] 23/87 audio_319 (60.1s, 127 words, 135s elapsed): The people are there in the market to purchase the products in the market and t
+[asr] 24/87 audio_154_2 (45.1s, 90 words, 141s elapsed): So the most applications or the application that I use the most is probably You
+[asr] 25/87 audio_90 (44.9s, 78 words, 145s elapsed): my favorite holiday destination would be in Switzerland you know from more than
+[asr] 26/87 audio_351 (60.1s, 126 words, 152s elapsed): This is the Peer in the Big Best Answer Hey, I am Tripanth Hey, I am Skull Chop
+[asr] 27/87 audio_366 (45.1s, 76 words, 157s elapsed): A flood happens when there is too much water. This can come from heavy rain, ri
+[asr] 28/87 audio_1 (60.1s, 104 words, 162s elapsed): people in the market are selling fish in the morning and a lot of meat because
+[asr] 29/87 audio_18 (60.1s, 66 words, 167s elapsed): My favorite place to visit is an initial beach, it is tucked away from the hust
+[asr] 30/87 audio_274 (60.0s, 497 words, 206s elapsed): My favorite hobby is exploring abandoned places. It offers me a different persp
+[asr] 31/87 audio_218 (45.1s, 87 words, 211s elapsed): when you always when you go to a wet market or to the market you'll usually see
+[asr] 32/87 audio_183 (45.1s, 121 words, 217s elapsed): When we got to the resort, we went straight to the parking and we saw the horri
+[asr] 33/87 audio_6 (60.1s, 349 words, 237s elapsed): My favourite hobby is grafting. I love how to let me connect with the nature an
+[asr] 34/87 audio_307 (45.1s, 93 words, 243s elapsed): I will describe it as placing in general. The place was well managed with a gre
+[asr] 35/87 audio_299 (60.1s, 63 words, 248s elapsed): This is my favorite place to visit these beaches. My clear waters of sand and g
+[transformers] Whisper did not predict an ending timestamp, which can happen if audio is cut off in the middle of a word. Also make sure WhisperTimeStampLogitsProcessor was used during generation.
+[asr] 36/87 audio_66 (45.1s, 86 words, 265s elapsed): Jaipur is a beautiful city and it a beautiful culture also and Jaipur have a go
+[asr] 37/87 audio_69 (60.1s, 76 words, 271s elapsed): The playground looks like it's an open field playground, lots of colours, lots
+[asr] 38/87 audio_37 (45.0s, 133 words, 277s elapsed): okay in an airport first you are going to see a lot of planes because all the p
+[asr] 39/87 audio_187 (60.1s, 104 words, 283s elapsed): Hi, I am here to discuss about my favorite hobby, my favorite hobby is to liste
+[asr] 40/87 audio_122 (45.2s, 85 words, 290s elapsed): My favorite sport is called basketball so I learned this sport when I was in el
+[asr] 41/87 audio_315_2 (44.9s, 79 words, 305s elapsed): Okay, my stay was quiet, fun and comfortable. The resort was actually really gr
+[asr] 42/87 audio_202 (60.1s, 55 words, 318s elapsed): Each one of us has a favorite location where we can find fulfillment and happin
+[asr] 43/87 audio_171 (38.9s, 58 words, 331s elapsed): My favorite hobby, my favorite hobby is to fly a kite. The tools that I need is
+[asr] 44/87 audio_323 (61.0s, 110 words, 350s elapsed): My hobby is to watch movies and listen to the music and I mostly I used to list
+[asr] 45/87 audio_225 (60.1s, 82 words, 365s elapsed): I can tell you that many people enjoy their hobbies and I enjoy the most about
+[asr] 46/87 audio_94 (60.0s, 113 words, 371s elapsed): The playground looks like a green filled with green grasses, different kind of
+[asr] 47/87 audio_207 (60.1s, 135 words, 378s elapsed): The playground looks like a beautiful magical book where you can have all the f
+[asr] 48/87 audio_73_2 (60.1s, 108 words, 384s elapsed): This is a tough one, so my best day of my life, basically, right now, I will sa
+[asr] 49/87 audio_180 (61.0s, 119 words, 390s elapsed): My favorite hobby is watching TV. Whenever I have free time, I love watching te
+[asr] 50/87 audio_302 (45.1s, 91 words, 395s elapsed): The best day of my life was my 20th birthday because we celebrated it on the be
+[asr] 51/87 audio_59 (40.0s, 92 words, 400s elapsed): A school playground, it's one of the safest places that children are supposed t
+[asr] 52/87 audio_300 (60.1s, 105 words, 406s elapsed): My favorite place in the world to visit, at least from those that I've been, is
+[asr] 53/87 audio_19 (60.1s, 95 words, 413s elapsed): The scene of a playground, almost we have a lot of swing and it has a soft floo
+[asr] 54/87 audio_275 (60.1s, 231 words, 428s elapsed): So the playground in my mind has a sand floor, it's in front of the school and
+[asr] 55/87 audio_30 (60.1s, 154 words, 434s elapsed): a favorite place for me to visit is Seoul, South Korea. I've been there many ti
+[transformers] Whisper did not predict an ending timestamp, which can happen if audio is cut off in the middle of a word. Also make sure WhisperTimeStampLogitsProcessor was used during generation.
+[asr] 56/87 audio_56_2 (60.1s, 95 words, 440s elapsed): There's a crowded market, kind of a variety of various dicknacks and electronic
+[asr] 57/87 audio_16_1 (45.0s, 72 words, 445s elapsed): Well, the floods are very unnatural disasters that are very terrifying for peop
+[asr] 58/87 audio_135_1 (60.1s, 159 words, 454s elapsed): The best day of my life was when I achieved a long-held goal of mine. It was a
+[asr] 59/87 audio_99 (45.1s, 127 words, 460s elapsed): seen at an airport is generally chaotic once you enter the airport near the gat
+[asr] 60/87 audio_45 (45.1s, 95 words, 465s elapsed): Every time I give in a chance to answer what is my favorite movie, I always go
+[asr] 61/87 audio_154 (45.1s, 101 words, 477s elapsed): The place that I visited recently is in Manila Zoo, which is actually a really
+[asr] 62/87 audio_96_1 (41.9s, 55 words, 490s elapsed): My favorite fictional character is Harry Moon Granger from the Henry Potter ser
+[asr] 63/87 audio_104 (45.1s, 70 words, 502s elapsed): My day typically starts with an early morning workout to kickstart my energy. A
+[asr] 64/87 audio_20_1 (60.1s, 158 words, 517s elapsed): A goal that I have in life is to one day get married and start a family. I've a
+[asr] 65/87 audio_152 (45.0s, 78 words, 523s elapsed): My favorite TV show is Tarak Mahataka Ulta Chashma. It is a show of comedy and
+[asr] 66/87 audio_89 (55.3s, 410 words, 618s elapsed): My favorite place to visit here, where I live, not my favorite place in the wor
+[asr] 67/87 audio_75 (44.6s, 118 words, 650s elapsed): I really like to travel, and I guess that's the one thing that I inherited from
+[asr] 68/87 audio_100 (45.1s, 91 words, 677s elapsed): The moment in my life that I cherish the most is when my family went on a vacat
+C:\Users\jain2\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\transformers\models\whisper\generation_whisper.py:357: UserWarning: std(): degrees of freedom is <= 0. Correction should be strictly less than the reduction factor (input numel divided by output numel). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\native\ReduceOps.cpp:1861.)
+  std = torch.std(matrix, dim=-2, keepdim=True, unbiased=False)
+[asr] 69/87 audio_50 (60.1s, 103 words, 708s elapsed): A market, I'm picturing an open market where all the things are laid out on som
+[asr] 70/87 audio_46 (60.1s, 75 words, 732s elapsed): My current goal in life is opening my own company and I want to make a meaningf
+[asr] 71/87 audio_29 (45.1s, 94 words, 752s elapsed): okay in my every daily routine first thing is I wake up when I wake up I wash m
+[asr] 72/87 audio_83 (45.0s, 79 words, 764s elapsed): My day in a resort is the best thing. I start walking around the place, finding
+[asr] 73/87 audio_74 (45.1s, 121 words, 771s elapsed): A crowded market is easily spotted when you have a lot of small establishments
+[asr] 74/87 audio_12 (58.3s, 93 words, 776s elapsed): My favorite hobby is driving around with my car. I like driving around because
+[asr] 75/87 audio_49 (45.0s, 67 words, 782s elapsed): One of the role models is someone who embodies resilience and empathy. They app
+[asr] 76/87 audio_86_1 (43.6s, 87 words, 788s elapsed): I recently went to Bulacan. It's located in the Philippines and it's considered
+[asr] 77/87 audio_54 (59.9s, 146 words, 795s elapsed): The moment in my life that I cherished the most was when my younger sister was
+[asr] 78/87 audio_61_1 (45.8s, 110 words, 801s elapsed): My favorite hobby is doing yoga. I enjoy the fact that it's very peaceful and i
+[asr] 79/87 audio_20 (60.1s, 157 words, 811s elapsed): A goal that I have in life is to one day get married and start a family. I've a
+[asr] 80/87 audio_158 (46.0s, 106 words, 818s elapsed): To be honest, I love watching movies. I think it's like the best entertainer an
+[asr] 81/87 audio_112 (60.1s, 115 words, 824s elapsed): Embarking on the journey of life, my paramount goal is to foster positive chang
+[asr] 82/87 audio_3 (45.1s, 97 words, 830s elapsed): My favorite moment with the family is when we go out for video ke singing. It's
+[asr] 83/87 audio_26 (45.0s, 104 words, 836s elapsed): My favorite fictional character is Batman. The reason that I like Batman a lot
+[asr] 84/87 audio_67 (60.1s, 107 words, 842s elapsed): Today I was at the farmer's market in four ways and it's basically a market for
+[asr] 85/87 audio_19_1 (46.0s, 121 words, 850s elapsed): The school playground is a space where children engage in organized games with
+[asr] 86/87 audio_159 (60.1s, 129 words, 862s elapsed): I actually think the best day of my life is still to come. My girlfriend is cur
+[asr] 87/87 audio_65 (42.2s, 70 words, 871s elapsed): My best friend and I met when we were still in high school. His name is Bob. He

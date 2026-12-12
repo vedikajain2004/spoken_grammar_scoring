@@ -1,0 +1,59 @@
+=== 1. audio decoding (brief says mono 16 kHz wav; the files are not)
+  formats found: {'mp4/aac': 25, 'riff 16000 Hz x1': 12, 'riff 22050 Hz x1': 14, 'riff 44100 Hz x1': 1, 'riff 44100 Hz x2': 1, 'riff 48000 Hz x1': 34, 'riff 48000 Hz x2': 8, 'riff 8000 Hz x1': 5}
+[PASS] all 100 clips decode to finite float32 mono  -- bad=[]
+[PASS] decoded 16 kHz length matches the RIFF header duration  -- max |error| = 0.1 ms over 75 RIFF files
+[PASS] PyAV resample+downmix matches scipy reference (48 kHz stereo)  -- audio_289: correlation 1.00000
+[PASS] normalize_wav == Wav2Vec2FeatureExtractor(do_normalize=True)  -- max |diff| 0.0e+00
+[PASS] truncation keeps exactly max_audio_sec  -- 160000 samples
+=== 2. augmentation and worker RNG
+[PASS] gain WITHOUT clipping is a no-op after per-utterance normalisation (why augment_wav clips)  -- max |diff| 1.8e-03 on a unit-variance signal (only the 1e-7 epsilon differs)
+[PASS] realised SNR equals the drawn SNR  -- gain +2.05 dB, drawn SNR 16.67 dB, measured 16.65 dB
+  first draws (idx, gain dB, SNR dB): [(4, 2.57, 28.52), (22, 4.49, 28.23), (0, 3.52, 18.69), (20, -1.15, 15.23)]
+[PASS] num_workers=2: all draws in an epoch are distinct (no worker repeats another)  -- 24 samples
+[PASS] all gains in [-6, 6] dB and SNRs in [15, 30] dB
+[PASS] same seed, num_workers=2, run twice -> identical order and draws
+[PASS] num_workers=0 vs 2 -> identical order and draws
+[PASS] next epoch -> fresh draws
+[PASS] different seed -> different shuffle and draws
+[PASS] validation/test samples are un-augmented and bit-identical on repeat
+=== 3. model: masking, packing, frozen encoders, fusion, output range
+  batch: wav_lens=[96000, 160000] token_lens=[8, 47]
+[PASS] clip 0 alone == clip 0 inside a padded batch (a, t, c, pred)  -- a=2.4e-07 t=1.9e-07 c=7.2e-07 pred=0.0e+00
+[PASS] clip 1 alone == clip 1 inside a padded batch (a, t, c, pred)  -- a=2.4e-07 t=1.3e-07 c=3.6e-07 pred=0.0e+00
+[PASS] garbage in padded audio samples does not change predictions
+[PASS] fusion gates sum to 1 over the 3 sources for every dimension  -- gates shape (2, 3, 256)
+[PASS] predictions bounded to [1, 5] by 1 + 4*sigmoid(z)  -- preds [2.911 2.809]
+[PASS] counter-example: zero-padding changes wav2vec2-base outputs (so we encode each clip alone)  -- max |diff| on real frames = 4.902
+[PASS] packed BiGRU on padded input == BiGRU on the unpadded sequence
+[PASS] counter-example: WITHOUT packing the backward GRU direction sees the pads  -- max |diff| backward half = 0.091
+[PASS] model.train() keeps both frozen encoders in eval mode
+[PASS] frozen audio features identical across calls while the model is training
+[PASS] counter-example: wav2vec2 in train mode is stochastic (dropout/LayerDrop/time masking)  -- max |diff| 5.438
+[PASS] every trainable tensor receives a gradient  -- tensors without grad: []
+[PASS] frozen encoders receive no gradient
+[PASS] frozen encoder weights unchanged after an optimiser step
+  frozen=203,853,952 trainable=2,498,844
+=== 4. optimiser groups and LR schedule
+  seq/decay     lr=1e-04 wd=0.01 tensors=14 e.g. ['audio_proj.weight', 'audio_tf.self_attn.in_proj_weight', 'audio_tf.self_attn.out_proj.weight']
+  seq/no_decay  lr=1e-04 wd=0.00 tensors=20 e.g. ['audio_proj.bias', 'audio_tf.self_attn.in_proj_bias', 'audio_tf.self_attn.out_proj.bias']
+  head/decay    lr=1e-03 wd=0.01 tensors= 3 e.g. ['gate.weight', 'head.0.weight', 'head.3.weight']
+  head/no_decay lr=1e-03 wd=0.00 tensors= 5 e.g. ['audio_mix.layer_logits', 'text_mix.layer_logits', 'gate.bias']
+[PASS] exactly 4 groups, every trainable tensor in exactly one
+[PASS] no-decay groups = all biases, LayerNorm params and layer-weight scalars (and nothing else)
+[PASS] sequence layers on lr_seq; scalars, gate and MLP head on lr_head
+  lr at steps 0,3,6,7,38,69: ['1.43e-04', '5.71e-04', '1.00e-03', '1.00e-03', '5.12e-04', '6.22e-07']
+[PASS] linear warmup to the peak, then cosine decay towards 0
+=== 5. metrics
+[PASS] Pearson matches scipy.stats.pearsonr, RMSE matches a direct computation  -- r=0.9059 rmse=0.5983
+  (averaging per-batch Pearson would give 0.9017 instead of 0.9059)
+[PASS] constant predictions give NaN Pearson instead of a crash
+=== 6. transcripts aligned to the audio window
+[PASS] only words starting before max_audio_sec are kept
+[PASS] Whisper loops collapse to one copy; single-word disfluency kept
+[PASS] short genuine repetition (3 copies) is not removed
+  100 transcripts; at 30 s the model sees 57% of each transcript's words on average
+  de-looped clips: ['test/audio_89', 'train/audio_274', 'train/audio_275', 'train/audio_6', 'train/audio_85']; max words/s raw 8.28 -> cleaned 3.47
+[PASS] after de-looping no transcript exceeds a plausible 4 words/s
+[PASS] every train/test clip has its own non-empty transcript (keys are split/id)  -- 100 entries
+[PASS] audio_160 (in both splits, different recordings) gets two different transcripts
+40/40 checks passed

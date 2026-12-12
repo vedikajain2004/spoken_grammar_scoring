@@ -1,0 +1,5 @@
+checkpoint runs/cpu/best.pt (epoch 3, val {'pearson': 0.6149206040783869, 'rmse': 0.5613719640591261}) | device=cpu | max_audio_sec=30.0
+loaded 42 trainable tensors; 410 frozen encoder tensors from pretrained
+predicted 32 clips in 52s; pred range [2.368, 3.298]
+wrote C:\Users\jain2\Documents\shl_assessment\preds.csv
+no `label` column in this CSV -> Pearson/RMSE cannot be computed; true_score left empty

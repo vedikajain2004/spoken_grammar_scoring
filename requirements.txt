@@ -1,0 +1,7 @@
+# Tested with Python 3.14 on Windows 11 (CPU; CUDA optional)
+torch>=2.4
+transformers>=5.0
+av>=14          # PyAV: decodes the RIFF *and* MP4/AAC ".wav" files, resamples to 16 kHz mono
+numpy
+scipy           # checks/verify.py only (independent resampling / Pearson references)
+pandas

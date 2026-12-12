@@ -1,0 +1,41 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+device=cpu | train=55 val=13 | train label mean=2.855 | max_audio_sec=30.0
+Loading weights:   0%|          | 0/211 [00:00<?, ?it/s]Loading weights: 100%|##########| 211/211 [00:00<00:00, 17574.83it/s]
+[transformers] [1mWav2Vec2Model LOAD REPORT[0m from: facebook/wav2vec2-base
+Key                          | Status     |  | 
+-----------------------------+------------+--+-
+quantizer.weight_proj.bias   | UNEXPECTED |  | 
+quantizer.weight_proj.weight | UNEXPECTED |  | 
+project_hid.bias             | UNEXPECTED |  | 
+project_q.bias               | UNEXPECTED |  | 
+project_hid.weight           | UNEXPECTED |  | 
+project_q.weight             | UNEXPECTED |  | 
+quantizer.codevectors        | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 2421.13it/s]
+[transformers] [1mBertModel LOAD REPORT[0m from: google-bert/bert-base-uncased
+Key                                        | Status     |  | 
+-------------------------------------------+------------+--+-
+cls.predictions.bias                       | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
+cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+parameters: frozen=203,853,952  trainable=2,498,844
+optimizer parameter groups (AdamW):
+  [0] seq/decay      lr=1.0e-04  weight_decay=0.01  tensors= 14  params=1,868,032
+  [1] seq/no_decay   lr=1.0e-04  weight_decay=0.00  tensors= 20  params=    7,169
+  [2] head/decay     lr=1.0e-03  weight_decay=0.01  tensors=  3  params=  622,720
+  [3] head/no_decay  lr=1.0e-03  weight_decay=0.00  tensors=  5  params=      923
+schedule: 42 optimizer steps (14/epoch), 4 warmup, cosine to 0
+loss = 1.0 * L1 + 1.0 * MSE
+  epoch 1 step 2/14  loss=1.6348  grad_norm=8.613  lr_seq=7.50e-05  lr_head=7.50e-04  65s
+  epoch 1 step 4/14  loss=2.3673  grad_norm=8.584  lr_seq=1.00e-04  lr_head=1.00e-03  120s
+  epoch 1 step 6/14  loss=1.0377  grad_norm=5.571  lr_seq=9.93e-05  lr_head=9.93e-04  178s
