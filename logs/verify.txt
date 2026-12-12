@@ -8,6 +8,7 @@
 === 2. augmentation and worker RNG
 [PASS] gain WITHOUT clipping is a no-op after per-utterance normalisation (why augment_wav clips)  -- max |diff| 1.8e-03 on a unit-variance signal (only the 1e-7 epsilon differs)
 [PASS] realised SNR equals the drawn SNR  -- gain +2.05 dB, drawn SNR 16.67 dB, measured 16.65 dB
+[PASS] 0 dB gain leaves a clip whose decoded peak exceeds 1.0 untouched (no train-only clipping)  -- peak 1.068
   first draws (idx, gain dB, SNR dB): [(4, 2.57, 28.52), (22, 4.49, 28.23), (0, 3.52, 18.69), (20, -1.15, 15.23)]
 [PASS] num_workers=2: all draws in an epoch are distinct (no worker repeats another)  -- 24 samples
 [PASS] all gains in [-6, 6] dB and SNRs in [15, 30] dB
@@ -28,7 +29,7 @@
 [PASS] counter-example: WITHOUT packing the backward GRU direction sees the pads  -- max |diff| backward half = 0.091
 [PASS] model.train() keeps both frozen encoders in eval mode
 [PASS] frozen audio features identical across calls while the model is training
-[PASS] counter-example: wav2vec2 in train mode is stochastic (dropout/LayerDrop/time masking)  -- max |diff| 5.438
+[PASS] counter-example: wav2vec2 in train mode is stochastic (dropout/LayerDrop/time masking)  -- max |diff| 5.583
 [PASS] every trainable tensor receives a gradient  -- tensors without grad: []
 [PASS] frozen encoders receive no gradient
 [PASS] frozen encoder weights unchanged after an optimiser step
@@ -51,9 +52,16 @@
 [PASS] only words starting before max_audio_sec are kept
 [PASS] Whisper loops collapse to one copy; single-word disfluency kept
 [PASS] short genuine repetition (3 copies) is not removed
+[PASS] single-word loops (>= 6 copies) collapse; 'I I I' is kept
+[PASS] chunk-seam re-emission is dropped, including the doubled seam word
+[PASS] zero-duration runs of >= 10 words are dropped; shorter misaligned runs are kept
   100 transcripts; at 30 s the model sees 57% of each transcript's words on average
-  de-looped clips: ['test/audio_89', 'train/audio_274', 'train/audio_275', 'train/audio_6', 'train/audio_85']; max words/s raw 8.28 -> cleaned 3.47
-[PASS] after de-looping no transcript exceeds a plausible 4 words/s
+  de-looped clips: ['test/audio_89', 'test/audio_96_1', 'train/audio_127_2', 'train/audio_205', 'train/audio_274', 'train/audio_275', 'train/audio_30', 'train/audio_6', 'train/audio_85']; max words/s raw 8.28 -> cleaned 2.96
+[PASS] after cleaning no transcript exceeds a plausible 3.5 words/s
+[PASS] chunk seams: timestamps run backwards in the raw ASR output, never after cleaning  -- raw: 10 clips ['train/audio_86', 'train/audio_127_2', 'train/audio_205', 'train/audio_332']..., cleaned: 0
+[PASS] no zero-duration run of >= 10 words survives cleaning  -- longest raw run 369 words, cleaned 8
+[PASS] every cached transcript's sha1 matches its audio file
+[PASS] same split/id but different audio -> re-transcribed, not served from the cache
 [PASS] every train/test clip has its own non-empty transcript (keys are split/id)  -- 100 entries
 [PASS] audio_160 (in both splits, different recordings) gets two different transcripts
-40/40 checks passed
+48/48 checks passed

@@ -1,30 +1,30 @@
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 device=cpu | train=55 val=13 | train label mean=2.855 | max_audio_sec=30.0
-Loading weights:   0%|          | 0/211 [00:00<?, ?it/s]Loading weights: 100%|##########| 211/211 [00:00<00:00, 31019.91it/s]
+Loading weights:   0%|          | 0/211 [00:00<?, ?it/s]Loading weights: 100%|##########| 211/211 [00:00<00:00, 41566.77it/s]
 [transformers] [1mWav2Vec2Model LOAD REPORT[0m from: facebook/wav2vec2-base
 Key                          | Status     |  | 
 -----------------------------+------------+--+-
-quantizer.weight_proj.bias   | UNEXPECTED |  | 
-project_q.bias               | UNEXPECTED |  | 
-quantizer.weight_proj.weight | UNEXPECTED |  | 
 project_q.weight             | UNEXPECTED |  | 
-project_hid.weight           | UNEXPECTED |  | 
-project_hid.bias             | UNEXPECTED |  | 
 quantizer.codevectors        | UNEXPECTED |  | 
+project_q.bias               | UNEXPECTED |  | 
+project_hid.weight           | UNEXPECTED |  | 
+quantizer.weight_proj.weight | UNEXPECTED |  | 
+quantizer.weight_proj.bias   | UNEXPECTED |  | 
+project_hid.bias             | UNEXPECTED |  | 
 
 Notes:
 - UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 5019.58it/s]
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 9441.07it/s]
 [transformers] [1mBertModel LOAD REPORT[0m from: google-bert/bert-base-uncased
 Key                                        | Status     |  | 
 -------------------------------------------+------------+--+-
-cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
 cls.predictions.transform.LayerNorm.bias   | UNEXPECTED |  | 
-cls.seq_relationship.bias                  | UNEXPECTED |  | 
-cls.predictions.bias                       | UNEXPECTED |  | 
-cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
 cls.predictions.transform.LayerNorm.weight | UNEXPECTED |  | 
 cls.seq_relationship.weight                | UNEXPECTED |  | 
+cls.predictions.transform.dense.bias       | UNEXPECTED |  | 
+cls.predictions.transform.dense.weight     | UNEXPECTED |  | 
+cls.predictions.bias                       | UNEXPECTED |  | 
+cls.seq_relationship.bias                  | UNEXPECTED |  | 
 
 Notes:
 - UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
@@ -36,31 +36,31 @@ optimizer parameter groups (AdamW):
   [3] head/no_decay  lr=1.0e-03  weight_decay=0.00  tensors=  5  params=      923
 schedule: 42 optimizer steps (14/epoch), 4 warmup, cosine to 0
 loss = 1.0 * L1 + 1.0 * MSE
-  epoch 1 step 2/14  loss=1.6291  grad_norm=8.566  lr_seq=7.50e-05  lr_head=7.50e-04  19s
-  epoch 1 step 4/14  loss=2.3716  grad_norm=8.433  lr_seq=1.00e-04  lr_head=1.00e-03  33s
-  epoch 1 step 6/14  loss=1.0194  grad_norm=5.414  lr_seq=9.93e-05  lr_head=9.93e-04  48s
-  epoch 1 step 8/14  loss=0.7537  grad_norm=10.010  lr_seq=9.73e-05  lr_head=9.73e-04  64s
-  epoch 1 step 10/14  loss=0.6476  grad_norm=3.512  lr_seq=9.40e-05  lr_head=9.40e-04  79s
-  epoch 1 step 12/14  loss=1.5834  grad_norm=12.885  lr_seq=8.95e-05  lr_head=8.95e-04  95s
-  epoch 1 step 14/14  loss=0.2553  grad_norm=3.347  lr_seq=8.39e-05  lr_head=8.39e-04  121s
-epoch 1/3 | train L1=0.6206 MSE=0.7095 total=1.3302 | grad_norm mean=7.662 max=12.885 | val Pearson=0.5987 RMSE=0.6030 | aug draws unique 55/55 | 177s
-  saved checkpoint runs\cpu\best.pt (val RMSE 0.6030)
-  epoch 2 step 2/14  loss=1.4954  grad_norm=5.890  lr_seq=7.73e-05  lr_head=7.73e-04  37s
-  epoch 2 step 4/14  loss=0.8843  grad_norm=9.843  lr_seq=7.01e-05  lr_head=7.01e-04  64s
-  epoch 2 step 6/14  loss=1.2243  grad_norm=12.775  lr_seq=6.23e-05  lr_head=6.23e-04  92s
-  epoch 2 step 8/14  loss=1.7809  grad_norm=13.728  lr_seq=5.41e-05  lr_head=5.41e-04  120s
-  epoch 2 step 10/14  loss=0.5389  grad_norm=6.708  lr_seq=4.59e-05  lr_head=4.59e-04  148s
-  epoch 2 step 12/14  loss=1.2175  grad_norm=9.437  lr_seq=3.77e-05  lr_head=3.77e-04  176s
-  epoch 2 step 14/14  loss=0.9448  grad_norm=11.491  lr_seq=2.99e-05  lr_head=2.99e-04  200s
-epoch 2/3 | train L1=0.5735 MSE=0.6260 total=1.1994 | grad_norm mean=11.559 max=19.753 | val Pearson=0.6165 RMSE=0.5858 | aug draws unique 55/55 | 251s
-  saved checkpoint runs\cpu\best.pt (val RMSE 0.5858)
-  epoch 3 step 2/14  loss=0.8256  grad_norm=8.740  lr_seq=2.27e-05  lr_head=2.27e-04  24s
-  epoch 3 step 4/14  loss=2.0697  grad_norm=16.332  lr_seq=1.61e-05  lr_head=1.61e-04  36s
-  epoch 3 step 6/14  loss=1.9521  grad_norm=11.436  lr_seq=1.05e-05  lr_head=1.05e-04  49s
-  epoch 3 step 8/14  loss=0.9076  grad_norm=10.921  lr_seq=6.03e-06  lr_head=6.03e-05  63s
-  epoch 3 step 10/14  loss=0.4678  grad_norm=3.826  lr_seq=2.71e-06  lr_head=2.71e-05  77s
-  epoch 3 step 12/14  loss=0.8685  grad_norm=19.237  lr_seq=6.82e-07  lr_head=6.82e-06  91s
-  epoch 3 step 14/14  loss=0.6908  grad_norm=17.180  lr_seq=0.00e+00  lr_head=0.00e+00  103s
-epoch 3/3 | train L1=0.5086 MSE=0.4897 total=0.9983 | grad_norm mean=10.988 max=19.237 | val Pearson=0.6149 RMSE=0.5614 | aug draws unique 55/55 | 127s
-  saved checkpoint runs\cpu\best.pt (val RMSE 0.5614)
-done. best val RMSE 0.5614; checkpoints in runs\cpu
+  epoch 1 step 2/14  loss=1.6291  grad_norm=8.566  lr_seq=5.00e-05  lr_head=5.00e-04  18s
+  epoch 1 step 4/14  loss=2.3716  grad_norm=8.433  lr_seq=1.00e-04  lr_head=1.00e-03  30s
+  epoch 1 step 6/14  loss=1.0357  grad_norm=5.852  lr_seq=9.98e-05  lr_head=9.98e-04  43s
+  epoch 1 step 8/14  loss=0.7922  grad_norm=12.695  lr_seq=9.85e-05  lr_head=9.85e-04  57s
+  epoch 1 step 10/14  loss=0.7103  grad_norm=3.681  lr_seq=9.58e-05  lr_head=9.58e-04  71s
+  epoch 1 step 12/14  loss=1.5417  grad_norm=12.362  lr_seq=9.19e-05  lr_head=9.19e-04  84s
+  epoch 1 step 14/14  loss=0.2773  grad_norm=3.300  lr_seq=8.68e-05  lr_head=8.68e-04  95s
+epoch 1/3 | train L1=0.6172 MSE=0.7053 total=1.3226 | grad_norm mean=7.643 max=12.695 | val Pearson=0.6173 RMSE=0.6055 | aug draws unique 55/55 | 119s
+  saved checkpoint runs\cpu\best.pt (val RMSE 0.6055)
+  epoch 2 step 2/14  loss=1.5922  grad_norm=5.494  lr_seq=8.07e-05  lr_head=8.07e-04  17s
+  epoch 2 step 4/14  loss=0.9582  grad_norm=8.739  lr_seq=7.38e-05  lr_head=7.38e-04  30s
+  epoch 2 step 6/14  loss=1.1999  grad_norm=10.711  lr_seq=6.62e-05  lr_head=6.62e-04  44s
+  epoch 2 step 8/14  loss=1.7550  grad_norm=13.058  lr_seq=5.82e-05  lr_head=5.82e-04  58s
+  epoch 2 step 10/14  loss=0.5861  grad_norm=6.316  lr_seq=5.00e-05  lr_head=5.00e-04  71s
+  epoch 2 step 12/14  loss=1.2801  grad_norm=6.953  lr_seq=4.18e-05  lr_head=4.18e-04  85s
+  epoch 2 step 14/14  loss=0.7997  grad_norm=4.782  lr_seq=3.38e-05  lr_head=3.38e-04  97s
+epoch 2/3 | train L1=0.5658 MSE=0.6084 total=1.1742 | grad_norm mean=8.718 max=16.150 | val Pearson=0.6312 RMSE=0.5817 | aug draws unique 55/55 | 122s
+  saved checkpoint runs\cpu\best.pt (val RMSE 0.5817)
+  epoch 3 step 2/14  loss=1.0991  grad_norm=6.254  lr_seq=2.62e-05  lr_head=2.62e-04  16s
+  epoch 3 step 4/14  loss=2.0788  grad_norm=15.426  lr_seq=1.93e-05  lr_head=1.93e-04  30s
+  epoch 3 step 6/14  loss=1.7902  grad_norm=8.728  lr_seq=1.32e-05  lr_head=1.32e-04  44s
+  epoch 3 step 8/14  loss=0.9841  grad_norm=10.883  lr_seq=8.14e-06  lr_head=8.14e-05  68s
+  epoch 3 step 10/14  loss=0.3902  grad_norm=7.828  lr_seq=4.21e-06  lr_head=4.21e-05  95s
+  epoch 3 step 12/14  loss=1.2160  grad_norm=22.010  lr_seq=1.53e-06  lr_head=1.53e-05  112s
+  epoch 3 step 14/14  loss=0.6932  grad_norm=15.797  lr_seq=1.71e-07  lr_head=1.71e-06  124s
+epoch 3/3 | train L1=0.5290 MSE=0.5085 total=1.0375 | grad_norm mean=10.693 max=22.010 | val Pearson=0.6441 RMSE=0.5633 | aug draws unique 55/55 | 148s
+  saved checkpoint runs\cpu\best.pt (val RMSE 0.5633)
+done. best val RMSE 0.5633; checkpoints in runs\cpu

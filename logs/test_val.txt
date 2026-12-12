@@ -1,5 +1,5 @@
-checkpoint runs/cpu/best.pt (epoch 3, val {'pearson': 0.6149206040783869, 'rmse': 0.5613719640591261}) | device=cpu | max_audio_sec=30.0
+checkpoint runs/cpu/best.pt (epoch 3, val {'pearson': 0.6441307303496859, 'rmse': 0.5632900213696174}) | device=cpu | max_audio_sec=30.0
 loaded 42 trainable tensors; 410 frozen encoder tensors from pretrained
-predicted 13 clips in 25s; pred range [2.499, 3.556]
+predicted 13 clips in 20s; pred range [2.560, 3.534]
 wrote runs/cpu/preds_val.csv
-L1=0.3998  MSE=0.3151  Pearson=0.6149  RMSE=0.5614  (n=13)
+L1=0.4052  MSE=0.3173  Pearson=0.6441  RMSE=0.5633  (n=13)

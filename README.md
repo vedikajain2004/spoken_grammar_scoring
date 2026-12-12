@@ -48,12 +48,32 @@ Every hyper-parameter is a CLI flag (`python train.py -h`), including `--w_l1`, 
   two are *different recordings* (45 s RIFF and 60 s AAC). Transcripts are therefore keyed
   `"<split>/<id>"`. A first version keyed by bare id quietly gave the training clip the test clip's
   transcript; `verify.py` caught it.
-* **Whisper hallucination loops.** Five transcripts ran at 6–8 words per second, against about 2–3 for
-  real speech, because Whisper repeated phrases like "Thank you very much." up to 28 times over silence
-  at the end of the clip. `collapse_repeats()` keeps one copy of any 2–15-word phrase repeated four or
-  more times back to back. Genuine disfluencies stay, such as "for my for my for my brother" in
-  `audio_104`, so the grammar signal is preserved. The raw Whisper output is kept in `transcripts.json`;
-  the cleaning happens when the text is used.
+* **The raw Whisper output needs cleaning, or it invents grammar errors.** The raw output is kept in
+  `transcripts.json`, and `transcript_for_window()` cleans it every time it is used. That cleaning has
+  three steps, each tuned on the data so genuine disfluencies survive. Real stutters such as "for my for
+  my for my brother" (`audio_104`), "which which" and "I I I" are grammar signal and must stay.
+  1. **Chunk-seam duplicates** (`drop_chunk_overlaps`). The ASR pipeline decodes overlapping 30 s windows
+     and stitches them together. In 10 of the 100 clips the stitch failed: timestamps jump back to a window
+     start (e.g. 49.0 s → 40.0 s), about 10 s of speech is transcribed twice, and a fake "and and" appears
+     at the seam. A grammar model reads that as the speaker repeating 15 words. The fix keeps only words
+     that move forward in time.
+  2. **Zero-duration hallucinations** (`drop_frozen_runs`). Ten words cannot be spoken in zero seconds.
+     Every run of 10 or more words sharing one timestamp is invented. Examples: "Thank you for watching.
+     I'll see you in the next video."; a 369-word loop in `audio_274`, all stamped 29.98 s, *inside* the
+     30 s training window. Genuine words whose timestamps Whisper failed to align come in runs of at most
+     8, so they are kept.
+  3. **Loops** (`collapse_repeats`). A 2–15-word phrase repeated four or more times, or a single word
+     repeated six or more times ("Bye. Bye. Bye. …"), is kept once.
+
+  After cleaning, the fastest transcript runs at 2.96 words per second (raw: 8.28), and no timestamps run
+  backwards. Doubled words no longer cluster at the 45–50 s stitch point (29 before, 5 genuine ones after).
+* **Each cached transcript is tied to its audio file's content (sha1).** The cache key is
+  `"<split>/<id>"`, so without the fingerprint, running `test.py` on a new data set that reuses names
+  like `test/audio_99` would quietly score the new audio with *our* old transcripts. Now any clip whose
+  file has changed is re-transcribed.
+* **Clipping uses each clip's own peak as the ceiling.** Four AAC training clips decode with peaks just
+  above 1.0 (up to 1.068). Clipping at a flat [-1, 1] distorted them even at 0 dB gain, which
+  validation and test audio never get. The ceiling is now max(1.0, the clip's original peak).
 
 ## Model
 
@@ -91,9 +111,10 @@ zero-mean / unit-variance normalisation, identical to `Wav2Vec2FeatureExtractor`
 test datasets are built with `train=False`, which switches augmentation off.
 
 * **Augmentation:** a random gain of ±6 dB, then Gaussian noise at an SNR drawn from 15–30 dB, measured
-  against the signal's power. After the gain, the signal is clipped to [-1, 1], the real recording range.
-  Without that clip the gain would be a **mathematical no-op**, because the per-utterance normalisation
-  divides the scale back out (`verify.py` demonstrates this).
+  against the signal's power. After the gain, the signal is clipped at the recording's ceiling,
+  max(1.0, the clip's original peak). Without that clip the gain would be a **mathematical no-op**, because
+  the per-utterance normalisation divides the scale back out (`verify.py` demonstrates this). With the
+  clip, a +3 dB gain saturates 30 of the 68 training clips, and +6 dB saturates 45.
 * **Worker-safe, reproducible randomness:** each sample's RNG is
   `np.random.default_rng([seed, epoch, sample_index])`. The draws depend only on (seed, epoch, sample),
   never on which worker or process handles the sample. So with `--num_workers 2` the workers cannot repeat
@@ -134,17 +155,17 @@ on a laptop CPU (`max_audio_sec=30`, batch size 4, 14 optimizer steps per epoch,
 
 | epoch | train L1 | train MSE | train total | mean pre-clip grad norm | val Pearson | val RMSE |
 |---|---|---|---|---|---|---|
-| 1 | 0.6206 | 0.7095 | 1.3302 | 7.66 | 0.5987 | 0.6030 |
-| 2 | 0.5735 | 0.6260 | 1.1994 | 11.56 | 0.6165 | 0.5858 |
-| 3 | 0.5086 | 0.4897 | 0.9983 | 10.99 | 0.6149 | **0.5614** |
+| 1 | 0.6172 | 0.7053 | 1.3226 | 7.64 | 0.6173 | 0.6055 |
+| 2 | 0.5658 | 0.6084 | 1.1742 | 8.72 | 0.6312 | 0.5817 |
+| 3 | 0.5290 | 0.5085 | 1.0375 | 10.69 | 0.6441 | **0.5633** |
 
 * **Baseline:** always predicting the training mean scores RMSE 0.690 on the same 13 validation clips
   (Pearson undefined), so the model does learn something.
 * **Checkpoint round trip:** `test.py` on `runs/cpu/val_split.csv` reproduces the epoch-3 numbers exactly
-  (Pearson 0.6149, RMSE 0.5614; `logs/test_val.txt`).
+  (Pearson 0.6441, RMSE 0.5633; `logs/test_val.txt`).
 * **Test set:** `preds.csv` holds 32 predictions in `test.csv` order (`logs/test.txt`). The test labels
   were not provided, so no test metrics exist.
-* **Predictions are compressed toward the mean** (range 2.4–3.6 for labels spanning 1–5). That is
+* **Predictions are compressed toward the mean** (range 2.4–3.5 for labels spanning 1–5). That is
   expected after 3 epochs on 55 skewed clips; more epochs and more data would widen it.
 
 With 55 training clips, 13 validation clips and 3 epochs, these numbers show that the pipeline trains
@@ -153,15 +174,16 @@ confidence interval.
 
 ## Verification (`logs/verify.txt`)
 
-`python checks/verify.py` → **40/40 checks pass**. Each design claim is tested directly, and where
+`python checks/verify.py` → **48/48 checks pass**. Each design claim is tested directly, and where
 it is cheap the failure it prevents is shown too:
 
 * **Decoding:** all 100 files decode to finite float32 mono at 16 kHz. The decoded length matches the
   RIFF header to within 0.1 ms. Resampling and down-mixing match an independent scipy reference
   (correlation 1.00000). The normalisation equals `Wav2Vec2FeatureExtractor` exactly.
 * **Augmentation:** the measured SNR equals the drawn SNR (16.65 vs 16.67 dB). Gain without clipping
-  changes the normalised signal by at most 2e-3 (why we clip). Validation and test samples are
-  un-augmented and bit-identical across reads.
+  changes the normalised signal by at most 2e-3 (why we clip). A 0 dB gain leaves a clip that decodes
+  with a peak of 1.068 untouched. Validation and test samples are un-augmented and bit-identical across
+  reads.
 * **Worker RNG:** with `num_workers=2`, all draws in an epoch are distinct. Reruns are identical.
   `num_workers=0` and `num_workers=2` give identical draws, a new epoch gives new draws, and a new seed
   gives a new shuffle and new draws. The training log also prints `aug draws unique 55/55` every epoch.
@@ -178,14 +200,28 @@ it is cheap the failure it prevents is shown too:
   about 0.
 * **Metrics:** Pearson and RMSE match `scipy.stats.pearsonr` and a direct computation. Constant
   predictions give NaN Pearson instead of a crash.
-* **Transcripts:** each clip has its own transcript, `audio_160` included. Loops are collapsed, real
-  stutters are kept, and every cleaned transcript runs below 4 words per second.
+* **Transcripts:** each clip has its own transcript, `audio_160` included, and every cache entry's sha1
+  matches its audio file. A name reused with different audio triggers re-transcription. Each cleaning
+  rule is tested on synthetic cases and on the real transcripts:
+  - Timestamps run backwards in 10 raw transcripts and in none after cleaning.
+  - The longest zero-duration run drops from 369 words to 8.
+  - Loops collapse, while real stutters ("I I I", "for my for my for my") stay.
+  - Every cleaned transcript runs below 3.5 words per second.
 
-Issues found by checking, then fixed. A first draft of the code would have run with all of them:
-(1) the MP4/AAC files and mixed sample rates, (2) Whisper hallucination loops in 5 transcripts,
-(3) the `audio_160` id collision across splits, which mislabelled one training clip's text, and
-(4) a de-looping rule that initially removed a genuine stutter. The training run before fixes (2) and (3)
-is kept in `logs/train_cpu_before_transcript_fix.txt`.
+Issues found by checking, then fixed. A first draft of the code would have run with every one of them,
+without an error:
+1. The MP4/AAC files and mixed sample rates.
+2. Whisper hallucination loops in 5 transcripts.
+3. The `audio_160` id collision across splits, which gave a training clip the wrong text.
+4. A de-looping rule that at first removed a genuine stutter.
+5. A **second review pass for silent bugs** found Whisper's chunk-seam duplicates in 10 transcripts.
+6. The same pass found zero-duration hallucinations, including a 369-word loop inside the training window.
+7. The same pass found one-word loops that slipped past the 2-word minimum.
+8. The same pass found a transcript cache that would trust a reused file name.
+9. The same pass found train-only clipping of 4 clips that decode slightly above 1.0.
+
+The training run before fixes 2 and 3 is kept in `logs/train_cpu_before_transcript_fix.txt`. The runs
+from earlier commits are in the git history.
 
 ## Use of AI tools
 

@@ -14,6 +14,7 @@ Data facts this code is written against (checked, not taken from the brief):
   * Labels are half-point scores 1.0 ... 5.0 (not integers). No transcripts are provided -> Whisper.
 """
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -68,13 +69,21 @@ def normalize_wav(wav):
     return ((wav - wav.mean()) / np.sqrt(wav.var() + 1e-7)).astype(np.float32)
 
 
+def apply_gain(wav, gain_db):
+    """Gain with clipping at the recording's ceiling: max(1.0, original peak). A few AAC clips decode with
+    peaks slightly above 1.0 (up to 1.068); clipping those at 1.0 would distort them even at 0 dB, which
+    validation/test audio never sees."""
+    ceiling = max(1.0, float(np.abs(wav).max())) if wav.size else 1.0
+    return np.clip(wav * (10.0 ** (gain_db / 20.0)), -ceiling, ceiling)
+
+
 def augment_wav(wav, rng):
     """Train-only: random gain in [-6, +6] dB, then Gaussian noise at a random SNR in [15, 30] dB.
 
     The gain is followed by clipping to the [-1, 1] range of the recording. Without that clip the
     gain would be a mathematical no-op, because normalize_wav() divides the scale back out."""
     gain_db = float(rng.uniform(-6.0, 6.0))
-    wav = np.clip(wav * (10.0 ** (gain_db / 20.0)), -1.0, 1.0)
+    wav = apply_gain(wav, gain_db)
     snr_db = float(rng.uniform(15.0, 30.0))
     p_signal = float(np.mean(wav.astype(np.float64) ** 2))
     noise_std = math.sqrt(p_signal / (10.0 ** (snr_db / 10.0)))
@@ -92,7 +101,11 @@ def ensure_transcripts(paths_by_id, cache_path, asr_model="openai/whisper-small"
     test.csv, and the two files are different recordings (45 s RIFF vs 60 s AAC)."""
     cache_path = Path(cache_path)
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
-    todo = [cid for cid in paths_by_id if cid not in cache]
+    todo, sigs = transcripts_to_update(paths_by_id, cache)
+    stale = [k for k in todo if k in cache]
+    if stale:
+        print(f"[asr] {len(stale)} cached transcripts were made from different audio (same split/id, other "
+              f"content) -> re-transcribing: {stale[:5]}", flush=True)
     if not todo:
         return cache
     from transformers import pipeline
@@ -108,7 +121,8 @@ def ensure_transcripts(paths_by_id, cache_path, asr_model="openai/whisper-small"
         out = asr({"raw": wav, "sampling_rate": SR}, return_timestamps="word", batch_size=4,
                   generate_kwargs={"language": "en", "task": "transcribe"})
         words = [[c["text"].strip(), c["timestamp"][0], c["timestamp"][1]] for c in out.get("chunks", [])]
-        cache[cid] = {"text": out["text"].strip(), "words": words, "duration_s": round(len(wav) / SR, 2)}
+        cache[cid] = {"text": out["text"].strip(), "words": words, "duration_s": round(len(wav) / SR, 2),
+                      "sha1": sigs[cid]}
         tmp = cache_path.with_suffix(".tmp")  # atomic replace: readers never see a half-written file
         tmp.write_text(json.dumps(cache, indent=1, ensure_ascii=False), encoding="utf-8")
         tmp.replace(cache_path)
@@ -117,13 +131,72 @@ def ensure_transcripts(paths_by_id, cache_path, asr_model="openai/whisper-small"
     return cache
 
 
-def collapse_repeats(tokens, min_n=2, max_n=15, min_repeats=4):
+def file_sha1(path):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def transcripts_to_update(paths_by_id, cache):
+    """Keys with no cached transcript, or whose cached transcript was made from a different file. The cache
+    key is "<split>/<id>", so a new data set reusing those names must not silently get our old transcripts."""
+    sigs = {k: file_sha1(p) for k, p in paths_by_id.items()}
+    return [k for k in paths_by_id if cache.get(k, {}).get("sha1") != sigs[k]], sigs
+
+
+def drop_chunk_overlaps(words, tol=0.5, tail=0.25):
+    """Remove spans that chunked Whisper emitted twice.
+
+    The ASR pipeline decodes overlapping 30 s windows and stitches them. On 10 of the 100 clips the stitch
+    failed: word start times jump back to a window start (e.g. 49.0 s -> 40.0 s) and ~10 s of speech is
+    repeated, which a grammar model would read as the speaker repeating themselves. Keep only words that
+    move forward in time; while skipping a re-emitted span, also drop the copy of the last kept word
+    (start within `tail` s of it), which otherwise shows up as a fake "and and" at the seam."""
+    out, frontier, skipping = [], float("-inf"), False
+    for w in words:
+        start = w[1]
+        if start is None:
+            if not skipping:
+                out.append(w)
+            continue
+        if start < frontier - tol or (skipping and start <= frontier + tail):
+            skipping = True
+            continue
+        skipping = False
+        out.append(w)
+        frontier = max(frontier, start)
+    return out
+
+
+def drop_frozen_runs(words, min_run=10, eps=0.01):
+    """Drop runs of >= min_run consecutive words that all share one start time.
+
+    Ten words cannot be spoken in zero seconds. Every such run in the data is a Whisper hallucination: loops
+    longer than collapse_repeats' 15-word window (audio_274: 369 words all at 29.98 s, inside the 30 s
+    training window) and invented sign-offs ("Thank you for watching. I'll see you in the next video.").
+    Genuine words whose timestamps Whisper failed to align come in runs of at most 8 and are kept."""
+    out, i = [], 0
+    while i < len(words):
+        j = i
+        while (j + 1 < len(words) and words[i][1] is not None and words[j + 1][1] is not None
+               and abs(words[j + 1][1] - words[i][1]) < eps):
+            j += 1
+        if j - i + 1 < min_run:
+            out.extend(words[i: j + 1])
+        i = j + 1
+    return out
+
+
+def collapse_repeats(tokens, min_n=1, max_n=15, min_repeats=4, min_repeats_single=6):
     """Indices of tokens to keep after removing Whisper hallucination loops.
 
     Whisper sometimes loops ("Thank you very much. Thank you very much. ..." x30) on silence or noise at
     the end of a clip (found on audio_6, audio_85, audio_89, audio_274, audio_275: up to 28 copies). A phrase of
-    2-15 words repeated >= 4 times back to back is kept once. Real disfluencies are kept: single words ("I I I")
-    and short runs such as "for my for my for my brother" (audio_104, 3 copies)."""
+    2-15 words repeated >= 4 times back to back, or a single word repeated >= 6 times ("Bye. Bye. Bye. ..."
+    on audio_89), is kept once. Real disfluencies are kept: "I I I" (3 copies) and short runs such as
+    "for my for my for my brother" (audio_104, 3 copies)."""
     norm = [re.sub(r"[^\w']", "", t.lower()) for t in tokens]  # compare ignoring case and punctuation
     keep, i = [], 0
     while i < len(tokens):
@@ -131,7 +204,7 @@ def collapse_repeats(tokens, min_n=2, max_n=15, min_repeats=4):
             reps = 1
             while i + (reps + 1) * n <= len(tokens) and norm[i + reps * n: i + (reps + 1) * n] == norm[i: i + n]:
                 reps += 1
-            if reps >= min_repeats:
+            if reps >= (min_repeats_single if n == 1 else min_repeats):
                 keep.extend(range(i, i + n))
                 i += reps * n
                 break
@@ -142,12 +215,13 @@ def collapse_repeats(tokens, min_n=2, max_n=15, min_repeats=4):
 
 
 def transcript_for_window(entry, max_sec):
-    """De-looped transcript, keeping only the words that start inside the first max_sec seconds so the
-    text matches the truncated audio."""
+    """Cleaned transcript (chunk-seam duplicates, zero-duration hallucinations and loops removed), keeping only the words that
+    start inside the first max_sec seconds so the text matches the truncated audio."""
     words = entry.get("words") or []
     if not words:
         toks = entry["text"].split()
         return " ".join(toks[j] for j in collapse_repeats(toks))
+    words = drop_frozen_runs(drop_chunk_overlaps(words))
     words = [words[j] for j in collapse_repeats([w for w, _, _ in words])]
     return " ".join(w for w, start, _ in words if max_sec is None or start is None or start < max_sec)
 
@@ -556,6 +630,9 @@ def main(args):
             l1 = F.l1_loss(pred, b["labels"])
             mse = F.mse_loss(pred, b["labels"])
             loss = args.w_l1 * l1 + args.w_mse * mse
+            if not torch.isfinite(loss):
+                raise RuntimeError(f"non-finite loss at epoch {epoch} step {step}: {float(loss.detach())}")
+            used_lr = [g["lr"] for g in optimizer.param_groups]  # the LR this step is taken with
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             grad_norms.append(float(torch.nn.utils.clip_grad_norm_(trainable, args.max_grad_norm)))
@@ -569,8 +646,8 @@ def main(args):
                                                          batch["snr_db"].tolist())]
             if step % args.log_every == 0 or step == steps_per_epoch:
                 print(f"  epoch {epoch} step {step}/{steps_per_epoch}  loss={float(loss.detach()):.4f}  "
-                      f"grad_norm={grad_norms[-1]:.3f}  lr_seq={optimizer.param_groups[0]['lr']:.2e}  "
-                      f"lr_head={optimizer.param_groups[2]['lr']:.2e}  {time.time() - t0:.0f}s", flush=True)
+                      f"grad_norm={grad_norms[-1]:.3f}  lr_seq={used_lr[0]:.2e}  lr_head={used_lr[2]:.2e}  "
+                      f"{time.time() - t0:.0f}s", flush=True)
         train_loss = {k: v / n_seen for k, v in sums.items()}
         val_ids, val_pred, val_true = predict(model, val_loader, device)
         val = regression_metrics(val_true, val_pred)

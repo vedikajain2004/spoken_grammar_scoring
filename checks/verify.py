@@ -94,10 +94,15 @@ def main():
     check("gain WITHOUT clipping is a no-op after per-utterance normalisation (why augment_wav clips)",
           resid < 1e-2, f"max |diff| {resid:.1e} on a unit-variance signal (only the 1e-7 epsilon differs)")
     y, gain_db, snr_db = T.augment_wav(x10, np.random.default_rng([1, 2, 3]))
-    clipped = np.clip(x10 * 10 ** (gain_db / 20), -1, 1).astype(np.float64)
+    clipped = T.apply_gain(x10, gain_db).astype(np.float64)
     realised = 10 * np.log10(np.mean(clipped ** 2) / np.mean((y - clipped) ** 2))
     check("realised SNR equals the drawn SNR", abs(realised - snr_db) < 0.2,
           f"gain {gain_db:+.2f} dB, drawn SNR {snr_db:.2f} dB, measured {realised:.2f} dB")
+
+    hot = T.load_audio(train_audio / "audio_80.wav", 30.0)  # AAC decode peaks at 1.068
+    check("0 dB gain leaves a clip whose decoded peak exceeds 1.0 untouched (no train-only clipping)",
+          float(np.abs(hot).max()) > 1.0 and np.array_equal(T.apply_gain(hot, 0.0), hot),
+          f"peak {np.abs(hot).max():.3f}")
 
     tok = AutoTokenizer.from_pretrained(args.text_model)
     fake = {T.clip_key(train_audio, cid): {"text": "hello world", "words": []} for cid in train_df["filename"]}
@@ -272,6 +277,16 @@ def main():
           " ".join(toks[j] for j in T.collapse_repeats(toks)) == "so I I I went to the market . Thank you very much. bye")
     stutter = "I prepared food for my for my for my brother".split()
     check("short genuine repetition (3 copies) is not removed", len(T.collapse_repeats(stutter)) == len(stutter))
+    toks = "Bye. Bye. Bye. Bye. Bye. Bye. Bye. so I I I".split()
+    check("single-word loops (>= 6 copies) collapse; 'I I I' is kept",
+          " ".join(toks[j] for j in T.collapse_repeats(toks)) == "Bye. so I I I")
+    seam = [["a", 40.0, 0], ["b", 41.0, 0], ["and", 49.04, 0], ["a", 40.0, 0], ["b", 41.0, 0], ["and", 49.06, 0],
+            ["next", 51.2, 0]]
+    check("chunk-seam re-emission is dropped, including the doubled seam word",
+          [w[0] for w in T.drop_chunk_overlaps(seam)] == ["a", "b", "and", "next"])
+    frozen = [[f"w{i}", 10.0 + i * 0.3, 0] for i in range(5)] + [["x", 29.98, 0]] * 12 + [["ok", 32.0, 0]]
+    check("zero-duration runs of >= 10 words are dropped; shorter misaligned runs are kept",
+          len(T.drop_frozen_runs(frozen)) == 6 and len(T.drop_frozen_runs([["my", 23.22, 0]] * 8)) == 8)
     tpath = ROOT / "transcripts.json"
     if tpath.exists():
         import json
@@ -282,7 +297,39 @@ def main():
         clean_rate = {k: len(T.transcript_for_window(e, None).split()) / e["duration_s"] for k, e in tr.items()}
         loops = sorted(k for k in tr if raw_rate[k] - clean_rate[k] > 0.2)
         print(f"  de-looped clips: {loops}; max words/s raw {max(raw_rate.values()):.2f} -> cleaned {max(clean_rate.values()):.2f}")
-        check("after de-looping no transcript exceeds a plausible 4 words/s", max(clean_rate.values()) < 4.0)
+        check("after cleaning no transcript exceeds a plausible 3.5 words/s", max(clean_rate.values()) < 3.5)
+
+        def nonmonotonic(ws):
+            front = -1e9
+            for w in ws:
+                if w[1] is not None:
+                    if w[1] < front - 0.5:
+                        return True
+                    front = max(front, w[1])
+            return False
+
+        raw_bad = [k for k, e in tr.items() if nonmonotonic(e["words"])]
+        clean_bad = [k for k, e in tr.items() if nonmonotonic(T.drop_frozen_runs(T.drop_chunk_overlaps(e["words"])))]
+        check("chunk seams: timestamps run backwards in the raw ASR output, never after cleaning",
+              raw_bad and not clean_bad, f"raw: {len(raw_bad)} clips {raw_bad[:4]}..., cleaned: {len(clean_bad)}")
+
+        def longest_frozen(ws):
+            best = run = 1
+            for a, b in zip(ws, ws[1:]):
+                run = run + 1 if None not in (a[1], b[1]) and abs(a[1] - b[1]) < 0.01 else 1
+                best = max(best, run)
+            return best
+
+        worst_raw = max(longest_frozen(e["words"]) for e in tr.values())
+        worst_clean = max(longest_frozen(T.drop_frozen_runs(T.drop_chunk_overlaps(e["words"]))) for e in tr.values())
+        check("no zero-duration run of >= 10 words survives cleaning", worst_clean < 10,
+              f"longest raw run {worst_raw} words, cleaned {worst_clean}")
+        paths = T.clip_paths(DATA / "csvs" / "train.csv", train_audio)
+        paths.update(T.clip_paths(DATA / "csvs" / "test.csv", DATA / "audios" / "test"))
+        check("every cached transcript's sha1 matches its audio file", not T.transcripts_to_update(paths, tr)[0])
+        swapped = {"test/audio_99": DATA / "audios" / "test" / "audio_45.wav"}
+        check("same split/id but different audio -> re-transcribed, not served from the cache",
+              T.transcripts_to_update(swapped, tr)[0] == ["test/audio_99"])
         n_clips = sum(len(pd.read_csv(DATA / "csvs" / f"{s}.csv")) for s in ("train", "test"))
         check("every train/test clip has its own non-empty transcript (keys are split/id)",
               len(tr) == n_clips and all(tr.get(f"{s}/{c}", {}).get("text") for s in ("train", "test")
